@@ -6,7 +6,9 @@
 // et ne changera jamais pendant que l'app tourne.
 
 /// Le nom de domaine du site dans Local (onglet « Overview » du site).
-const String domaineBoutique = 'boutique-iris.local';
+/// Ma boutique tourne dans Docker (projet fleuriste-atelier-pivoine) :
+/// WordPress y écrit ses adresses avec localhost:8080.
+const String domaineBoutique = 'localhost';
 
 /// Adresse par laquelle l'app joint la boutique (sans barre oblique à la fin).
 ///
@@ -20,7 +22,10 @@ const String domaineBoutique = 'boutique-iris.local';
 /// Jamais de port :10013 : Local n'ouvre ce port qu'à l'ordinateur lui-même.
 /// On passe par le port 80, où Local choisit le site d'après l'en-tête Host
 /// (voir `enTetesBoutique` plus bas).
-const String adresseBoutique = 'http://boutique-iris.local';
+/// Avec Docker, on garde le port 8080 (celui de docker-compose.yml) :
+/// - Windows : 'http://localhost:8080'
+/// - émulateur Android : 'http://10.0.2.2:8080'
+const String adresseBoutique = 'http://localhost:8080';
 
 /// Racine de la Store API de WooCommerce.
 /// C'est l'API publique de la boutique : aucune clé secrète n'est nécessaire,
