@@ -12,6 +12,7 @@ import 'dart:convert'; // jsonDecode et jsonEncode
 import 'package:http/http.dart' as http;
 
 import '../config.dart';
+import '../models/avis.dart';
 import '../models/panier.dart';
 import '../models/produit.dart';
 import 'journal.dart';
@@ -62,6 +63,15 @@ class BoutiqueApi {
 
     final List liste = jsonDecode(reponse.body);
     return liste.map((json) => Categorie.fromJson(json)).toList();
+  }
+
+  /// GET /products/reviews : les avis d'un produit.
+  Future<List<Avis>> chargerAvis(int idProduit) async {
+    final reponse =
+        await _appeler('GET', 'products/reviews?product_id=$idProduit');
+
+    final List liste = jsonDecode(reponse.body);
+    return liste.map((json) => Avis.fromJson(json)).toList();
   }
 
   // ------------------------------------------------------------------ Panier

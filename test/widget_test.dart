@@ -1,6 +1,7 @@
 // Tests sans réseau : on vérifie la transformation du JSON en objets Dart.
 // Lancer avec : flutter test
 
+import 'package:demo_iris/models/avis.dart';
 import 'package:demo_iris/models/panier.dart';
 import 'package:demo_iris/models/produit.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,5 +54,18 @@ void main() {
     expect(avec(enStock: true).disponibilite, 'En stock');
     expect(avec(enStock: true, restant: 2).disponibilite, 'Plus que 2 en stock');
     expect(avec(enStock: false, restant: 0).disponibilite, 'Épuisé');
+  });
+
+  test('Avis.fromJson retire le HTML', () {
+    final avis = Avis.fromJson({
+      'reviewer': 'Camille',
+      'rating': 4,
+      'review': '<p>Très beau</p>\n',
+      'formatted_date_created': 'décembre 5, 2026',
+    });
+
+    expect(avis.auteur, 'Camille');
+    expect(avis.note, 4);
+    expect(avis.texte, 'Très beau');
   });
 }

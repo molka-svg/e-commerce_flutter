@@ -5,6 +5,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../models/avis.dart';
 import '../models/produit.dart';
 import '../services/boutique_api.dart';
 import 'produits_screen.dart'; // pour réutiliser ImageProduit
@@ -20,6 +21,13 @@ class ProduitScreen extends StatefulWidget {
 
 class _ProduitScreenState extends State<ProduitScreen> {
   bool _ajoutEnCours = false;
+  late Future<List<Avis>> _avis;
+
+  @override
+  void initState() {
+    super.initState();
+    _avis = boutique.chargerAvis(widget.produit.id);
+  }
 
   Future<void> _ajouter() async {
     setState(() => _ajoutEnCours = true);
@@ -72,6 +80,10 @@ class _ProduitScreenState extends State<ProduitScreen> {
           Text(produit.disponibilite),
           const SizedBox(height: 16),
           Text(produit.descriptionLongue),
+          const Divider(height: 32),
+          Text('Avis clients', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          _listeAvis(),
         ],
       ),
       // Le bouton reste en bas de l'écran, même quand la description défile.
@@ -81,6 +93,38 @@ class _ProduitScreenState extends State<ProduitScreen> {
           child: SizedBox(height: 48, child: _boutonAjouter()),
         ),
       ),
+    );
+  }
+
+  // Les trois états du réseau, comme pour la liste des produits.
+  Widget _listeAvis() {
+    return FutureBuilder<List<Avis>>(
+      future: _avis,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return const Text('Impossible de charger les avis.');
+        }
+
+        final avis = snapshot.data!;
+        if (avis.isEmpty) return const Text('Aucun avis pour le moment.');
+
+        return Column(
+          children: [for (final unAvis in avis) _ligneAvis(unAvis)],
+        );
+      },
+    );
+  }
+
+  Widget _ligneAvis(Avis avis) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text('${avis.auteur}, ${avis.date}'),
+      subtitle: Text(avis.texte),
+      // '★' * 4 répète le caractère : ★★★★
+      trailing: Text('★' * avis.note + '☆' * (5 - avis.note)),
     );
   }
 
