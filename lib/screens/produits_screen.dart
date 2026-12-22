@@ -104,8 +104,26 @@ class _ProduitsScreenState extends State<ProduitsScreen> {
       context,
       MaterialPageRoute(builder: (context) => const PanierScreen()),
     );
-    final panier = await boutique.chargerPanier();
-    setState(() => _nombreArticles = panier.nombreArticles);
+    await _actualiserCompteur();
+  }
+
+  // Ouvre la fiche. `await` attend le retour sur la liste : on relit alors
+  // le panier, car un produit a pu être ajouté depuis la fiche.
+  Future<void> _ouvrirFiche(Produit produit) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => ProduitScreen(produit: produit)),
+    );
+    await _actualiserCompteur();
+  }
+
+  Future<void> _actualiserCompteur() async {
+    try {
+      final panier = await boutique.chargerPanier();
+      if (mounted) setState(() => _nombreArticles = panier.nombreArticles);
+    } catch (_) {
+      // Pas de réseau : on garde l'ancien chiffre.
+    }
   }
 
   // Un message qui passe en bas de l'écran.
@@ -259,12 +277,7 @@ class _ProduitsScreenState extends State<ProduitsScreen> {
       clipBehavior: Clip.antiAlias, // l'effet du toucher suit les coins arrondis
       // InkWell : rend la carte touchable, avec un effet visuel.
       child: InkWell(
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => ProduitScreen(produit: produit),
-          ),
-        ),
+        onTap: () => _ouvrirFiche(produit),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
