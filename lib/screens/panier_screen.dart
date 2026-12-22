@@ -117,6 +117,9 @@ class _PanierScreenState extends State<PanierScreen> {
                     // `for` dans une liste : un widget par ligne du panier.
                     for (final ligne in panier.lignes) _lignePanier(ligne),
                     const Divider(height: 32),
+                    for (final mode in panier.modesLivraison)
+                      _choixLivraison(mode),
+                    const SizedBox(height: 16),
                     _champCodePromo(panier),
                     const SizedBox(height: 16),
                     if (panier.reductionCentimes > 0) ...[
@@ -191,6 +194,26 @@ class _PanierScreenState extends State<PanierScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  // L'app ne calcule rien : elle envoie le choix, et affiche le total que
+  // la boutique renvoie. Le rond coché vient lui aussi de la réponse.
+  Widget _choixLivraison(ModeLivraison mode) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      enabled: !_occupe,
+      selected: mode.choisi,
+      leading: Icon(
+        mode.choisi ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+      ),
+      title: Text(mode.nom),
+      trailing: Text(
+        mode.prixCentimes == 0 ? 'Gratuit' : formaterPrix(mode.prixCentimes),
+      ),
+      onTap: mode.choisi
+          ? null
+          : () => _executer(() => boutique.choisirLivraison(mode)),
     );
   }
 

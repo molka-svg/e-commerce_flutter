@@ -113,6 +113,15 @@ class BoutiqueApi {
     return _envoyer('cart/remove-item', {'key': cleLigne});
   }
 
+  /// POST /cart/select-shipping-rate : choisit un mode de livraison.
+  /// La réponse contient le panier avec le nouveau total.
+  Future<Panier> choisirLivraison(ModeLivraison mode) {
+    return _envoyer('cart/select-shipping-rate', {
+      'package_id': mode.idColis,
+      'rate_id': mode.id,
+    });
+  }
+
   /// POST /cart/apply-coupon : applique un code promo.
   /// Code refusé : la boutique répond 400, avec la raison dans `message`.
   Future<Panier> appliquerCodePromo(String code) {

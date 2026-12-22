@@ -87,4 +87,31 @@ void main() {
     expect(panier.codesPromo, ['bienvenue10']);
     expect(panier.reductionCentimes, 340);
   });
+
+  test('Panier.fromJson lit les modes de livraison de chaque colis', () {
+    final panier = Panier.fromJson({
+      'items': [],
+      'items_count': 0,
+      'totals': {'total_price': '0'},
+      'payment_methods': ['bacs'],
+      'shipping_rates': [
+        {
+          'package_id': 0,
+          'shipping_rates': [
+            {
+              'rate_id': 'flat_rate:1',
+              'name': 'Coursier',
+              'price': '809',
+              'taxes': '81',
+              'selected': true,
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(panier.modesLivraison.single.nom, 'Coursier');
+    expect(panier.modesLivraison.single.prixCentimes, 890);
+    expect(panier.modesLivraison.single.choisi, isTrue);
+  });
 }

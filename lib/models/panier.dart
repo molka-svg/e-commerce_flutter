@@ -46,10 +46,38 @@ class LignePanier {
   }
 }
 
+/// Un mode de livraison proposé par la boutique (coursier, retrait...).
+class ModeLivraison {
+  final int idColis; // WooCommerce peut découper une commande en plusieurs colis
+  final String id;
+  final String nom;
+  final int prixCentimes; // prix TTC
+  final bool choisi;
+
+  const ModeLivraison({
+    required this.idColis,
+    required this.id,
+    required this.nom,
+    required this.prixCentimes,
+    required this.choisi,
+  });
+
+  factory ModeLivraison.fromJson(int idColis, Map<String, dynamic> json) {
+    return ModeLivraison(
+      idColis: idColis,
+      id: json['rate_id'],
+      nom: texteSansHtml(json['name']),
+      prixCentimes: int.parse(json['price']) + int.parse(json['taxes']),
+      choisi: json['selected'],
+    );
+  }
+}
+
 /// Le panier complet.
 class Panier {
   final List<LignePanier> lignes;
   final int nombreArticles;
+  final List<ModeLivraison> modesLivraison;
   final int livraisonCentimes; // livraison TTC
   final List<String> codesPromo; // les codes acceptés par la boutique
   final int reductionCentimes; // réduction TTC
@@ -59,6 +87,7 @@ class Panier {
   const Panier({
     required this.lignes,
     required this.nombreArticles,
+    required this.modesLivraison,
     required this.livraisonCentimes,
     required this.codesPromo,
     required this.reductionCentimes,
@@ -70,11 +99,19 @@ class Panier {
     final totaux = json['totals'];
     final List lignesJson = json['items'];
     final List codesJson = json['coupons'] ?? [];
+    final List colisJson = json['shipping_rates'] ?? [];
 
     return Panier(
       // .map(...) applique la même transformation à chaque élément de la liste.
       lignes: lignesJson.map((ligne) => LignePanier.fromJson(ligne)).toList(),
       nombreArticles: json['items_count'],
+      // Données imbriquées : une liste de colis, et dans chaque colis
+      // une liste de modes de livraison. On les met dans une seule liste.
+      modesLivraison: [
+        for (final colis in colisJson)
+          for (final mode in colis['shipping_rates'])
+            ModeLivraison.fromJson(colis['package_id'], mode),
+      ],
       // Panier vide : pas encore de livraison, le serveur répond null.
       // `?? '0'` veut dire « si c'est null, prends '0' à la place ».
       livraisonCentimes: int.parse(totaux['total_shipping'] ?? '0') +
