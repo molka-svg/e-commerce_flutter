@@ -64,6 +64,18 @@ class Produit {
   }
 }
 
+/// Une catégorie de la boutique (« Bouquets de saison »...).
+class Categorie {
+  final int id;
+  final String nom;
+
+  const Categorie({required this.id, required this.nom});
+
+  factory Categorie.fromJson(Map<String, dynamic> json) {
+    return Categorie(id: json['id'], nom: texteSansHtml(json['name']));
+  }
+}
+
 /// Transforme 1690 (centimes) en « 16,90 € ».
 String formaterPrix(int centimes) {
   final euros = centimes ~/ 100; // ~/ : division entière

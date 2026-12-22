@@ -26,12 +26,15 @@ class _ProduitsScreenState extends State<ProduitsScreen> {
   int _nombreArticles = 0; // le chiffre sur l'icône du panier
   int? _ajoutEnCours; // id du produit en cours d'ajout, ou null
   final _recherche = TextEditingController(); // le texte du champ de recherche
+  late Future<List<Categorie>> _categories;
+  int? _idCategorie; // la catégorie choisie, null pour « Tout »
 
   // initState est appelé une seule fois, à l'arrivée sur l'écran.
   @override
   void initState() {
     super.initState();
     _produits = _charger();
+    _categories = boutique.chargerCategories();
   }
 
   // On quitte l'écran : on libère le contrôleur du champ.
@@ -43,7 +46,10 @@ class _ProduitsScreenState extends State<ProduitsScreen> {
 
   // La requête qui correspond à ce qui est choisi à l'écran.
   Future<List<Produit>> _charger() {
-    return boutique.chargerProduits(recherche: _recherche.text.trim());
+    return boutique.chargerProduits(
+      recherche: _recherche.text.trim(),
+      idCategorie: _idCategorie,
+    );
   }
 
   // Relance la requête : le FutureBuilder repasse par l'attente.
@@ -51,6 +57,12 @@ class _ProduitsScreenState extends State<ProduitsScreen> {
     setState(() {
       _produits = _charger();
     });
+  }
+
+  // `null` revient à « Tout ».
+  void _choisirCategorie(int? id) {
+    _idCategorie = id;
+    _actualiser();
   }
 
   // Tirer la liste vers le bas : RefreshIndicator arrête son animation
@@ -127,6 +139,7 @@ class _ProduitsScreenState extends State<ProduitsScreen> {
       body: Column(
         children: [
           _champRecherche(),
+          _filtreCategories(),
           // Expanded : la liste prend toute la hauteur restante.
           Expanded(
             // FutureBuilder affiche un widget différent selon l'état du Future :
@@ -203,6 +216,39 @@ class _ProduitsScreenState extends State<ProduitsScreen> {
           border: const OutlineInputBorder(),
         ),
       ),
+    );
+  }
+
+  // Une puce par catégorie, sur une ligne qui défile.
+  Widget _filtreCategories() {
+    return FutureBuilder<List<Categorie>>(
+      future: _categories,
+      builder: (context, snapshot) {
+        // Pas encore là, ou en erreur : la liste marche quand même sans filtre.
+        final categories = snapshot.data ?? [];
+        if (categories.isEmpty) return const SizedBox.shrink();
+
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            spacing: 8,
+            children: [
+              _puce('Tout', null),
+              for (final categorie in categories)
+                _puce(categorie.nom, categorie.id),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _puce(String libelle, int? id) {
+    return ChoiceChip(
+      label: Text(libelle),
+      selected: _idCategorie == id,
+      onSelected: (choisie) => _choisirCategorie(id),
     );
   }
 

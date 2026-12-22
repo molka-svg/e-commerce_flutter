@@ -37,18 +37,31 @@ class BoutiqueApi {
   ///
   /// `Future` : le résultat arrivera plus tard (le temps du réseau).
   /// `async` / `await` : on attend la réponse sans bloquer l'écran.
-  /// Avec `recherche`, la boutique ne renvoie que les produits qui correspondent.
-  Future<List<Produit>> chargerProduits({String recherche = ''}) async {
+  /// Avec `recherche` ou `idCategorie`, la boutique ne renvoie que les
+  /// produits qui correspondent. `idCategorie` à null : toutes les catégories.
+  Future<List<Produit>> chargerProduits({
+    String recherche = '',
+    int? idCategorie,
+  }) async {
     String chemin = 'products?per_page=50';
     if (recherche.isNotEmpty) {
       // encodeQueryComponent : protège les espaces, les accents et les « & ».
       chemin += '&search=${Uri.encodeQueryComponent(recherche)}';
     }
+    if (idCategorie != null) chemin += '&category=$idCategorie';
     final reponse = await _appeler('GET', chemin);
 
     final List liste = jsonDecode(reponse.body);
     journal.i('${liste.length} produits reçus');
     return liste.map((json) => Produit.fromJson(json)).toList();
+  }
+
+  /// GET /products/categories : les catégories, pour filtrer la liste.
+  Future<List<Categorie>> chargerCategories() async {
+    final reponse = await _appeler('GET', 'products/categories');
+
+    final List liste = jsonDecode(reponse.body);
+    return liste.map((json) => Categorie.fromJson(json)).toList();
   }
 
   // ------------------------------------------------------------------ Panier
