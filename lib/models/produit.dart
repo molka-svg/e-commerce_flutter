@@ -14,6 +14,8 @@ class Produit {
   final String? image; // le `?` : ce champ peut être absent (null)
   final bool enStock;
   final bool aDesOptions; // produit à options (taille, poids...)
+  final String descriptionLongue; // le texte complet, pour la fiche
+  final String? grandeImage; // l'image en grand, peut être absente
 
   // Le constructeur. `required` oblige à donner la valeur.
   const Produit({
@@ -24,6 +26,8 @@ class Produit {
     required this.image,
     required this.enStock,
     required this.aDesOptions,
+    required this.descriptionLongue,
+    required this.grandeImage,
   });
 
   // Un constructeur « factory » : il fabrique un Produit à partir du JSON.
@@ -40,6 +44,8 @@ class Produit {
       image: images.isEmpty ? null : images.first['thumbnail'],
       enStock: json['is_in_stock'] ?? false,
       aDesOptions: json['has_options'] ?? false,
+      descriptionLongue: texteSansHtml(json['description'] ?? ''),
+      grandeImage: images.isEmpty ? null : images.first['src'],
     );
   }
 
