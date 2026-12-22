@@ -8,9 +8,15 @@ import 'dart:ui'; // PointerDeviceKind
 import 'package:flutter/material.dart';
 
 import 'screens/produits_screen.dart';
+import 'services/boutique_api.dart';
+import 'services/memoire.dart';
 
 // `main` est la première fonction exécutée. `runApp` affiche le widget donné.
-void main() {
+Future<void> main() async {
+  // Obligatoire avant d'utiliser le stockage de l'appareil.
+  WidgetsFlutterBinding.ensureInitialized();
+  // On relit le jeton du panier avant d'afficher le premier écran.
+  await brancherMemoire(boutique);
   runApp(const BoutiqueApp());
 }
 

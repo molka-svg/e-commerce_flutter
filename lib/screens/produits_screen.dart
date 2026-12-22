@@ -35,6 +35,8 @@ class _ProduitsScreenState extends State<ProduitsScreen> {
     super.initState();
     _produits = _charger();
     _categories = boutique.chargerCategories();
+    // Un panier gardé du lancement précédent : on affiche son compteur.
+    if (boutique.aUnPanier) _actualiserCompteur();
   }
 
   // On quitte l'écran : on libère le contrôleur du champ.

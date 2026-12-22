@@ -32,6 +32,18 @@ class BoutiqueApi {
   // Tant qu'on le renvoie à chaque requête, on retrouve le même panier.
   String? _jeton;
 
+  /// Appelée à chaque nouveau jeton, pour l'enregistrer (voir memoire.dart).
+  /// Ce fichier ne connaît pas Flutter : il prévient, sans savoir qui écoute.
+  void Function(String jeton)? surNouveauJeton;
+
+  /// Reprend le panier d'un lancement précédent.
+  /// Si le jeton a expiré, la boutique renvoie un panier vide et un nouveau
+  /// jeton, que `_lirePanier` enregistre à la place de l'ancien.
+  void reprendrePanier(String jeton) => _jeton = jeton;
+
+  /// Vrai si l'app a déjà un panier.
+  bool get aUnPanier => _jeton != null;
+
   // ---------------------------------------------------------------- Produits
 
   /// GET /products : la liste des produits de la boutique.
@@ -224,6 +236,7 @@ class BoutiqueApi {
     final jetonRecu = reponse.headers['cart-token'];
     if (jetonRecu != null && jetonRecu != _jeton) {
       _jeton = jetonRecu;
+      surNouveauJeton?.call(jetonRecu);
       // Un jeton est un secret : on n'en montre que le début.
       journal.d('    Cart-Token reçu : ${jetonRecu.substring(0, 12)}...');
     }
