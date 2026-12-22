@@ -23,7 +23,11 @@ class ProduitScreen extends StatelessWidget {
         children: [
           // Center : sinon ListView étire l'image sur toute la largeur.
           Center(
-            child: ImageProduit(adresse: produit.grandeImage, taille: 300),
+            // Même tag que dans la liste : l'image glisse depuis la carte.
+            child: Hero(
+              tag: 'produit-${produit.id}',
+              child: ImageProduit(adresse: produit.grandeImage, taille: 300),
+            ),
           ),
           const SizedBox(height: 16),
           Text(

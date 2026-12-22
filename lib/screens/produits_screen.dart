@@ -166,7 +166,12 @@ class _ProduitsScreenState extends State<ProduitsScreen> {
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              ImageProduit(adresse: produit.image, taille: 84),
+              // Hero : la même image, avec le même tag, existe dans la fiche.
+              // Flutter la fait glisser d'un écran à l'autre. L'id rend le tag unique.
+              Hero(
+                tag: 'produit-${produit.id}',
+                child: ImageProduit(adresse: produit.image, taille: 84),
+              ),
               const SizedBox(width: 12),
               // Expanded : prend toute la largeur restante.
               Expanded(
