@@ -113,6 +113,17 @@ class BoutiqueApi {
     return _envoyer('cart/remove-item', {'key': cleLigne});
   }
 
+  /// POST /cart/apply-coupon : applique un code promo.
+  /// Code refusé : la boutique répond 400, avec la raison dans `message`.
+  Future<Panier> appliquerCodePromo(String code) {
+    return _envoyer('cart/apply-coupon', {'code': code});
+  }
+
+  /// POST /cart/remove-coupon : retire un code promo.
+  Future<Panier> retirerCodePromo(String code) {
+    return _envoyer('cart/remove-coupon', {'code': code});
+  }
+
   // ---------------------------------------------------------------- Commande
 
   /// POST /checkout : transforme le panier en commande.

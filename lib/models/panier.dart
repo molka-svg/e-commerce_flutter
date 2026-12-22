@@ -12,7 +12,7 @@ class LignePanier {
   final String nom;
   final String option; // « Taille : Petit », vide pour un produit simple
   final int quantite;
-  final int totalCentimes; // total TTC de la ligne
+  final int totalCentimes; // total TTC de la ligne, avant réduction
   final String? image;
 
   const LignePanier({
@@ -38,7 +38,9 @@ class LignePanier {
       quantite: json['quantity'],
       // Le serveur sépare le hors taxes et la TVA : on additionne pour le TTC.
       totalCentimes:
-          int.parse(totaux['line_total']) + int.parse(totaux['line_total_tax']),
+          // « subtotal » : avant le code promo, affiché sur sa propre ligne.
+          int.parse(totaux['line_subtotal']) +
+              int.parse(totaux['line_subtotal_tax']),
       image: images.isEmpty ? null : images.first['thumbnail'],
     );
   }
@@ -49,6 +51,8 @@ class Panier {
   final List<LignePanier> lignes;
   final int nombreArticles;
   final int livraisonCentimes; // livraison TTC
+  final List<String> codesPromo; // les codes acceptés par la boutique
+  final int reductionCentimes; // réduction TTC
   final int totalCentimes; // total à payer TTC
   final List<String> moyensDePaiement;
 
@@ -56,6 +60,8 @@ class Panier {
     required this.lignes,
     required this.nombreArticles,
     required this.livraisonCentimes,
+    required this.codesPromo,
+    required this.reductionCentimes,
     required this.totalCentimes,
     required this.moyensDePaiement,
   });
@@ -63,6 +69,7 @@ class Panier {
   factory Panier.fromJson(Map<String, dynamic> json) {
     final totaux = json['totals'];
     final List lignesJson = json['items'];
+    final List codesJson = json['coupons'] ?? [];
 
     return Panier(
       // .map(...) applique la même transformation à chaque élément de la liste.
@@ -72,6 +79,9 @@ class Panier {
       // `?? '0'` veut dire « si c'est null, prends '0' à la place ».
       livraisonCentimes: int.parse(totaux['total_shipping'] ?? '0') +
           int.parse(totaux['total_shipping_tax'] ?? '0'),
+      codesPromo: [for (final code in codesJson) code['code']],
+      reductionCentimes: int.parse(totaux['total_discount'] ?? '0') +
+          int.parse(totaux['total_discount_tax'] ?? '0'),
       totalCentimes: int.parse(totaux['total_price'] ?? '0'),
       moyensDePaiement: List<String>.from(json['payment_methods']),
     );

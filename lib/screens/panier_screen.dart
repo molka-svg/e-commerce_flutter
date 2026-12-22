@@ -21,11 +21,19 @@ class PanierScreen extends StatefulWidget {
 class _PanierScreenState extends State<PanierScreen> {
   Panier? _panier; // null tant que le panier n'est pas chargé
   bool _occupe = false; // une requête est en cours
+  final _codePromo = TextEditingController();
+  String? _erreurCode; // la raison du refus, affichée sous le champ
 
   @override
   void initState() {
     super.initState();
     _executer(() => boutique.chargerPanier());
+  }
+
+  @override
+  void dispose() {
+    _codePromo.dispose();
+    super.dispose();
   }
 
   // Toutes les actions du panier suivent le même schéma :
@@ -55,6 +63,37 @@ class _PanierScreenState extends State<PanierScreen> {
     }
   }
 
+  // À part de _executer : le refus s'affiche sous le champ, pas en bas.
+  Future<void> _appliquerCode() async {
+    final code = _codePromo.text.trim();
+    if (code.isEmpty || _occupe) return;
+
+    setState(() {
+      _occupe = true;
+      _erreurCode = null;
+    });
+
+    Panier? panier;
+    String? refus;
+    try {
+      panier = await boutique.appliquerCodePromo(code);
+    } on ErreurBoutique catch (erreur) {
+      refus = erreur.message; // code inconnu, expiré, montant minimum...
+    } catch (_) {
+      refus = 'Impossible de joindre la boutique.';
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _occupe = false;
+      _erreurCode = refus;
+      if (panier != null) {
+        _panier = panier;
+        _codePromo.clear();
+      }
+    });
+  }
+
   void _commander() {
     Navigator.push(
       context,
@@ -78,6 +117,12 @@ class _PanierScreenState extends State<PanierScreen> {
                     // `for` dans une liste : un widget par ligne du panier.
                     for (final ligne in panier.lignes) _lignePanier(ligne),
                     const Divider(height: 32),
+                    _champCodePromo(panier),
+                    const SizedBox(height: 16),
+                    if (panier.reductionCentimes > 0) ...[
+                      _ligneTotal('Réduction', -panier.reductionCentimes),
+                      const SizedBox(height: 8),
+                    ],
                     _ligneTotal('Livraison', panier.livraisonCentimes),
                     const SizedBox(height: 8),
                     _ligneTotal('Total TTC', panier.totalCentimes, gras: true),
@@ -149,6 +194,40 @@ class _PanierScreenState extends State<PanierScreen> {
     );
   }
 
+  Widget _champCodePromo(Panier panier) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextField(
+          controller: _codePromo,
+          onSubmitted: (texte) => _appliquerCode(),
+          decoration: InputDecoration(
+            labelText: 'Code promo',
+            errorText: _erreurCode,
+            errorMaxLines: 3,
+            border: const OutlineInputBorder(),
+            suffixIcon: TextButton(
+              onPressed: _occupe ? null : _appliquerCode,
+              child: const Text('Appliquer'),
+            ),
+          ),
+        ),
+        // Les codes acceptés, avec une croix pour les retirer.
+        for (final code in panier.codesPromo)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: InputChip(
+              label: Text(code.toUpperCase()),
+              deleteButtonTooltipMessage: 'Retirer le code',
+              onDeleted: _occupe
+                  ? null
+                  : () => _executer(() => boutique.retirerCodePromo(code)),
+            ),
+          ),
+      ],
+    );
+  }
+
   Widget _ligneTotal(String libelle, int centimes, {bool gras = false}) {
     final style = TextStyle(
       fontSize: gras ? 18 : 14,
@@ -158,7 +237,11 @@ class _PanierScreenState extends State<PanierScreen> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(libelle, style: style),
-        Text(formaterPrix(centimes), style: style),
+        // Une réduction est négative : on écrit le signe à part.
+        Text(
+          centimes < 0 ? '-${formaterPrix(-centimes)}' : formaterPrix(centimes),
+          style: style,
+        ),
       ],
     );
   }

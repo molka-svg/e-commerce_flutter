@@ -68,4 +68,23 @@ void main() {
     expect(avis.note, 4);
     expect(avis.texte, 'Très beau');
   });
+
+  test('Panier.fromJson lit le code promo et la réduction TTC', () {
+    final panier = Panier.fromJson({
+      'items': [],
+      'items_count': 0,
+      'coupons': [
+        {'code': 'bienvenue10'},
+      ],
+      'totals': {
+        'total_price': '3060',
+        'total_discount': '309',
+        'total_discount_tax': '31',
+      },
+      'payment_methods': ['bacs'],
+    });
+
+    expect(panier.codesPromo, ['bienvenue10']);
+    expect(panier.reductionCentimes, 340);
+  });
 }
