@@ -108,7 +108,7 @@ class _PanierScreenState extends State<PanierScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Mon panier')),
       body: panier == null
-          ? const Center(child: CircularProgressIndicator())
+          ? _attenteOuErreur()
           : panier.estVide
               ? const Center(child: Text('Votre panier est vide.'))
               : ListView(
@@ -145,6 +145,25 @@ class _PanierScreenState extends State<PanierScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  // Pas encore de panier : soit la requête est en cours, soit elle a échoué.
+  Widget _attenteOuErreur() {
+    if (_occupe) return const Center(child: CircularProgressIndicator());
+
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('Impossible de charger le panier.'),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: () => _executer(() => boutique.chargerPanier()),
+            child: const Text('Réessayer'),
+          ),
+        ],
       ),
     );
   }
