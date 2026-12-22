@@ -25,20 +25,42 @@ class _ProduitsScreenState extends State<ProduitsScreen> {
   late Future<List<Produit>> _produits; // `late` : rempli juste après, dans initState
   int _nombreArticles = 0; // le chiffre sur l'icône du panier
   int? _ajoutEnCours; // id du produit en cours d'ajout, ou null
+  final _recherche = TextEditingController(); // le texte du champ de recherche
 
   // initState est appelé une seule fois, à l'arrivée sur l'écran.
   @override
   void initState() {
     super.initState();
-    _produits = boutique.chargerProduits();
+    _produits = _charger();
+  }
+
+  // On quitte l'écran : on libère le contrôleur du champ.
+  @override
+  void dispose() {
+    _recherche.dispose();
+    super.dispose();
+  }
+
+  // La requête qui correspond à ce qui est choisi à l'écran.
+  Future<List<Produit>> _charger() {
+    return boutique.chargerProduits(recherche: _recherche.text.trim());
+  }
+
+  // Relance la requête : le FutureBuilder repasse par l'attente.
+  void _actualiser() {
+    setState(() {
+      _produits = _charger();
+    });
   }
 
   // Tirer la liste vers le bas : RefreshIndicator arrête son animation
   // quand le Future renvoyé ici est terminé, donc après la réponse du serveur.
   Future<void> _recharger() async {
+    final avant = _produits;
     try {
-      final produits = await boutique.chargerProduits();
-      if (!mounted) return;
+      final produits = await _charger();
+      // Une autre recherche est partie entre-temps : cette réponse est périmée.
+      if (!mounted || _produits != avant) return;
       // SynchronousFuture : un Future déjà terminé. La liste est remplacée
       // d'un coup, sans repasser par le cercle d'attente.
       setState(() => _produits = SynchronousFuture(produits));
@@ -102,49 +124,84 @@ class _ProduitsScreenState extends State<ProduitsScreen> {
           const SizedBox(width: 8),
         ],
       ),
-      // FutureBuilder affiche un widget différent selon l'état du Future :
-      // en attente, en erreur, ou terminé avec des données.
-      body: FutureBuilder<List<Produit>>(
-        future: _produits,
-        builder: (context, snapshot) {
-          // 1. La réponse n'est pas encore arrivée.
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
+      body: Column(
+        children: [
+          _champRecherche(),
+          // Expanded : la liste prend toute la hauteur restante.
+          Expanded(
+            // FutureBuilder affiche un widget différent selon l'état du Future :
+            // en attente, en erreur, ou terminé avec des données.
+            child: FutureBuilder<List<Produit>>(
+              future: _produits,
+              builder: (context, snapshot) {
+                // 1. La réponse n'est pas encore arrivée.
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Center(child: CircularProgressIndicator());
+                }
 
-          // 2. La requête a échoué.
-          if (snapshot.hasError) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('Impossible de joindre la boutique.'),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: () => setState(() {
-                      _produits = boutique.chargerProduits();
-                    }),
-                    child: const Text('Réessayer'),
+                // 2. La requête a échoué.
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text('Impossible de joindre la boutique.'),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          onPressed: _actualiser,
+                          child: const Text('Réessayer'),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                // 3. Les produits sont là : on construit la liste.
+                final produits = snapshot.data!;
+                if (produits.isEmpty) {
+                  return const Center(child: Text('Aucun produit trouvé.'));
+                }
+                return RefreshIndicator(
+                  onRefresh: _recharger,
+                  child: ListView.separated(
+                    // On peut tirer même si la liste est plus courte que l'écran.
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(16),
+                    itemCount: produits.length,
+                    separatorBuilder: (context, index) => const SizedBox(height: 12),
+                    itemBuilder: (context, index) => _carteProduit(produits[index]),
                   ),
-                ],
-              ),
-            );
-          }
-
-          // 3. Les produits sont là : on construit la liste.
-          final produits = snapshot.data!;
-          return RefreshIndicator(
-            onRefresh: _recharger,
-            child: ListView.separated(
-              // On peut tirer même si la liste est plus courte que l'écran.
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
-              itemCount: produits.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 12),
-              itemBuilder: (context, index) => _carteProduit(produits[index]),
+                );
+              },
             ),
-          );
-        },
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Le champ de recherche. La requête part quand on valide au clavier,
+  // pas à chaque lettre : une seule requête par recherche.
+  Widget _champRecherche() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: TextField(
+        controller: _recherche,
+        textInputAction: TextInputAction.search,
+        onSubmitted: (texte) => _actualiser(),
+        decoration: InputDecoration(
+          hintText: 'Rechercher un produit',
+          prefixIcon: const Icon(Icons.search),
+          suffixIcon: IconButton(
+            tooltip: 'Effacer la recherche',
+            onPressed: () {
+              _recherche.clear();
+              _actualiser();
+            },
+            icon: const Icon(Icons.close),
+          ),
+          border: const OutlineInputBorder(),
+        ),
       ),
     );
   }

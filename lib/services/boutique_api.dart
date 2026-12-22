@@ -37,8 +37,14 @@ class BoutiqueApi {
   ///
   /// `Future` : le résultat arrivera plus tard (le temps du réseau).
   /// `async` / `await` : on attend la réponse sans bloquer l'écran.
-  Future<List<Produit>> chargerProduits() async {
-    final reponse = await _appeler('GET', 'products?per_page=50');
+  /// Avec `recherche`, la boutique ne renvoie que les produits qui correspondent.
+  Future<List<Produit>> chargerProduits({String recherche = ''}) async {
+    String chemin = 'products?per_page=50';
+    if (recherche.isNotEmpty) {
+      // encodeQueryComponent : protège les espaces, les accents et les « & ».
+      chemin += '&search=${Uri.encodeQueryComponent(recherche)}';
+    }
+    final reponse = await _appeler('GET', chemin);
 
     final List liste = jsonDecode(reponse.body);
     journal.i('${liste.length} produits reçus');
