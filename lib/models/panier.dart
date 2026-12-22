@@ -10,6 +10,7 @@ import 'produit.dart';
 class LignePanier {
   final String cle; // identifiant de la ligne, utile pour la modifier
   final String nom;
+  final String option; // « Taille : Petit », vide pour un produit simple
   final int quantite;
   final int totalCentimes; // total TTC de la ligne
   final String? image;
@@ -17,6 +18,7 @@ class LignePanier {
   const LignePanier({
     required this.cle,
     required this.nom,
+    required this.option,
     required this.quantite,
     required this.totalCentimes,
     required this.image,
@@ -24,11 +26,15 @@ class LignePanier {
 
   factory LignePanier.fromJson(Map<String, dynamic> json) {
     final List images = json['images'] ?? [];
+    final List options = json['variation'] ?? [];
     final totaux = json['totals'];
 
     return LignePanier(
       cle: json['key'],
       nom: texteSansHtml(json['name']),
+      option: options
+          .map((o) => texteSansHtml('${o['attribute']} : ${o['value']}'))
+          .join(', '),
       quantite: json['quantity'],
       // Le serveur sépare le hors taxes et la TVA : on additionne pour le TTC.
       totalCentimes:

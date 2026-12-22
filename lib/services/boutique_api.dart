@@ -57,6 +57,20 @@ class BoutiqueApi {
     return liste.map((json) => Produit.fromJson(json)).toList();
   }
 
+  /// GET /products?type=variation : les options d'un produit (petit, moyen...).
+  ///
+  /// Pour WooCommerce, chaque option (« variation ») est un produit, avec son
+  /// id, son prix et son stock : on réutilise donc la classe Produit.
+  Future<List<Produit>> chargerOptions(int idProduit) async {
+    final reponse = await _appeler(
+      'GET',
+      'products?type=variation&parent=$idProduit&per_page=50&orderby=price&order=asc',
+    );
+
+    final List liste = jsonDecode(reponse.body);
+    return liste.map((json) => Produit.fromJson(json)).toList();
+  }
+
   /// GET /products/categories : les catégories, pour filtrer la liste.
   Future<List<Categorie>> chargerCategories() async {
     final reponse = await _appeler('GET', 'products/categories');

@@ -113,6 +113,11 @@ class _PanierScreenState extends State<PanierScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(ligne.nom, maxLines: 1, overflow: TextOverflow.ellipsis),
+                if (ligne.option.isNotEmpty)
+                  Text(
+                    ligne.option,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 Text(
                   formaterPrix(ligne.totalCentimes),
                   style: const TextStyle(fontWeight: FontWeight.w600),

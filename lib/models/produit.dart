@@ -17,6 +17,7 @@ class Produit {
   final String descriptionLongue; // le texte complet, pour la fiche
   final String? grandeImage; // l'image en grand, peut être absente
   final int? stockRestant; // rempli seulement si le stock est bas, sinon null
+  final String option; // « Taille: Petit », vide pour un produit simple
 
   // Le constructeur. `required` oblige à donner la valeur.
   const Produit({
@@ -30,6 +31,7 @@ class Produit {
     required this.descriptionLongue,
     required this.grandeImage,
     required this.stockRestant,
+    required this.option,
   });
 
   // Un constructeur « factory » : il fabrique un Produit à partir du JSON.
@@ -49,6 +51,7 @@ class Produit {
       descriptionLongue: texteSansHtml(json['description'] ?? ''),
       grandeImage: images.isEmpty ? null : images.first['src'],
       stockRestant: json['low_stock_remaining'],
+      option: texteSansHtml(json['variation'] ?? ''),
     );
   }
 

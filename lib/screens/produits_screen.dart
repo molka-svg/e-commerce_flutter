@@ -331,7 +331,6 @@ class _ProduitsScreenState extends State<ProduitsScreen> {
     if (!produit.enStock) libelle = 'Épuisé';
     if (produit.aDesOptions) libelle = 'Options';
 
-    final disponible = produit.enStock && !produit.aDesOptions;
     final enCours = _ajoutEnCours == produit.id;
 
     return SizedBox(
@@ -340,9 +339,12 @@ class _ProduitsScreenState extends State<ProduitsScreen> {
       child: FilledButton(
         style: FilledButton.styleFrom(padding: EdgeInsets.zero),
         // `onPressed: null` désactive le bouton.
-        onPressed: disponible && _ajoutEnCours == null
-            ? () => _ajouter(produit)
-            : null,
+        // Produit à options : le bouton ouvre la fiche, où l'on choisit.
+        onPressed: produit.aDesOptions
+            ? () => _ouvrirFiche(produit)
+            : produit.enStock && _ajoutEnCours == null
+                ? () => _ajouter(produit)
+                : null,
         child: enCours
             ? const SizedBox(
                 width: 18,

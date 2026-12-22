@@ -1,7 +1,7 @@
 // La fiche d'un produit : on y arrive en touchant une carte de la liste.
 //
-// StatefulWidget : la fiche retient si un ajout au panier est en cours,
-// pour bloquer le bouton pendant la requête.
+// StatefulWidget : la fiche retient l'option choisie, et si un ajout au
+// panier est en cours, pour bloquer le bouton pendant la requête.
 
 import 'package:flutter/material.dart';
 
@@ -22,11 +22,16 @@ class ProduitScreen extends StatefulWidget {
 class _ProduitScreenState extends State<ProduitScreen> {
   bool _ajoutEnCours = false;
   late Future<List<Avis>> _avis;
+  Future<List<Produit>>? _options; // null pour un produit simple
+  Produit? _option; // l'option choisie, null tant qu'on n'a rien choisi
 
   @override
   void initState() {
     super.initState();
     _avis = boutique.chargerAvis(widget.produit.id);
+    if (widget.produit.aDesOptions) {
+      _options = boutique.chargerOptions(widget.produit.id);
+    }
   }
 
   Future<void> _ajouter() async {
@@ -34,7 +39,10 @@ class _ProduitScreenState extends State<ProduitScreen> {
 
     String message;
     try {
-      await boutique.ajouterAuPanier(widget.produit.id);
+      // Produit à options : c'est l'id de l'option qu'il faut envoyer,
+      // la boutique refuse celui du produit principal.
+      final achat = _option ?? widget.produit;
+      await boutique.ajouterAuPanier(achat.id);
       message = '${widget.produit.nom} ajouté au panier';
     } catch (erreur) {
       message = '$erreur'; // l'explication de la boutique
@@ -51,6 +59,7 @@ class _ProduitScreenState extends State<ProduitScreen> {
   @override
   Widget build(BuildContext context) {
     final produit = widget.produit;
+    final option = _option;
 
     return Scaffold(
       appBar: AppBar(title: Text(produit.nom)),
@@ -73,11 +82,17 @@ class _ProduitScreenState extends State<ProduitScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            produit.aDesOptions ? 'À partir de ${produit.prix}' : produit.prix,
+            // Une fois l'option choisie, on connaît le prix exact.
+            option != null
+                ? option.prix
+                : produit.aDesOptions
+                    ? 'À partir de ${produit.prix}'
+                    : produit.prix,
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
-          Text(produit.disponibilite),
+          Text((option ?? produit).disponibilite),
+          if (produit.aDesOptions) _choixOption(),
           const SizedBox(height: 16),
           Text(produit.descriptionLongue),
           const Divider(height: 32),
@@ -93,6 +108,44 @@ class _ProduitScreenState extends State<ProduitScreen> {
           child: SizedBox(height: 48, child: _boutonAjouter()),
         ),
       ),
+    );
+  }
+
+  // Une puce par option. Une option épuisée ne peut pas être choisie.
+  Widget _choixOption() {
+    return FutureBuilder<List<Produit>>(
+      future: _options,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return TextButton(
+            onPressed: () => setState(() {
+              _options = boutique.chargerOptions(widget.produit.id);
+            }),
+            child: const Text('Options non chargées. Réessayer'),
+          );
+        }
+
+        return Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final option in snapshot.data!)
+                ChoiceChip(
+                  label: Text(option.option),
+                  selected: _option?.id == option.id,
+                  onSelected: option.enStock
+                      ? (choisie) => setState(() => _option = option)
+                      : null,
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -132,10 +185,11 @@ class _ProduitScreenState extends State<ProduitScreen> {
     final produit = widget.produit;
 
     String libelle = 'Ajouter au panier';
-    if (produit.aDesOptions) libelle = 'Options à choisir sur le site';
+    final optionManquante = produit.aDesOptions && _option == null;
+    if (optionManquante) libelle = 'Choisissez une option';
     if (!produit.enStock) libelle = 'Épuisé';
 
-    final disponible = produit.enStock && !produit.aDesOptions;
+    final disponible = produit.enStock && !optionManquante;
 
     return FilledButton(
       // `onPressed: null` désactive le bouton.
