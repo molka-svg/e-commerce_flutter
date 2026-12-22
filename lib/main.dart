@@ -3,6 +3,8 @@
 // En Flutter, tout est un widget : un texte, un bouton, un écran, l'app
 // elle-même. On les emboîte les uns dans les autres, comme des balises HTML.
 
+import 'dart:ui'; // PointerDeviceKind
+
 import 'package:flutter/material.dart';
 
 import 'screens/produits_screen.dart';
@@ -22,6 +24,10 @@ class BoutiqueApp extends StatelessWidget {
     return MaterialApp(
       title: 'Maison Brume',
       debugShowCheckedModeBanner: false,
+      // Sur ordinateur, la souris peut aussi tirer les listes, comme un doigt.
+      scrollBehavior: const MaterialScrollBehavior().copyWith(
+        dragDevices: PointerDeviceKind.values.toSet(),
+      ),
       // Le thème : une couleur de départ, et Flutter en déduit toute la palette.
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2F5D50)),

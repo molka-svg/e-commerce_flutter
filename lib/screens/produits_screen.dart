@@ -4,6 +4,7 @@
 // classe « State ». Quand on les change dans `setState`, Flutter rappelle
 // `build` et l'écran se redessine avec les nouvelles valeurs.
 
+import 'package:flutter/foundation.dart'; // SynchronousFuture
 import 'package:flutter/material.dart';
 
 import '../config.dart';
@@ -30,6 +31,21 @@ class _ProduitsScreenState extends State<ProduitsScreen> {
   void initState() {
     super.initState();
     _produits = boutique.chargerProduits();
+  }
+
+  // Tirer la liste vers le bas : RefreshIndicator arrête son animation
+  // quand le Future renvoyé ici est terminé, donc après la réponse du serveur.
+  Future<void> _recharger() async {
+    try {
+      final produits = await boutique.chargerProduits();
+      if (!mounted) return;
+      // SynchronousFuture : un Future déjà terminé. La liste est remplacée
+      // d'un coup, sans repasser par le cercle d'attente.
+      setState(() => _produits = SynchronousFuture(produits));
+    } catch (erreur) {
+      // L'ancienne liste reste affichée.
+      _message('Impossible de recharger la liste.');
+    }
   }
 
   // Le bouton « Ajouter » d'un produit.
@@ -117,11 +133,16 @@ class _ProduitsScreenState extends State<ProduitsScreen> {
 
           // 3. Les produits sont là : on construit la liste.
           final produits = snapshot.data!;
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: produits.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 12),
-            itemBuilder: (context, index) => _carteProduit(produits[index]),
+          return RefreshIndicator(
+            onRefresh: _recharger,
+            child: ListView.separated(
+              // On peut tirer même si la liste est plus courte que l'écran.
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(16),
+              itemCount: produits.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 12),
+              itemBuilder: (context, index) => _carteProduit(produits[index]),
+            ),
           );
         },
       ),
