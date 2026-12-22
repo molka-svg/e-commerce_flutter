@@ -35,6 +35,14 @@ class _CommandeScreenState extends State<CommandeScreen> {
   final _ville = TextEditingController();
 
   bool _envoi = false;
+  String? _paiement; // le moyen de paiement choisi, null si aucun n'est possible
+
+  @override
+  void initState() {
+    super.initState();
+    // Le premier moyen possible est coché d'avance.
+    _paiement = widget.panier.paiementsSansCarte.firstOrNull;
+  }
 
   // dispose est appelé quand on quitte l'écran : on libère les contrôleurs.
   @override
@@ -51,6 +59,9 @@ class _CommandeScreenState extends State<CommandeScreen> {
     // validate() appelle le validateur de chaque champ.
     if (!_formulaire.currentState!.validate()) return;
 
+    final paiement = _paiement;
+    if (paiement == null) return;
+
     setState(() => _envoi = true);
 
     final client = Client(
@@ -66,7 +77,7 @@ class _CommandeScreenState extends State<CommandeScreen> {
     try {
       final commande = await boutique.passerCommande(
         client,
-        widget.panier.moyensDePaiement.first,
+        paiement,
       );
       if (!mounted) return;
 
@@ -121,10 +132,10 @@ class _CommandeScreenState extends State<CommandeScreen> {
             ),
             _champ(_ville, 'Ville'),
             const SizedBox(height: 8),
-            Text(
-              'Paiement : ${nomDuPaiement(panier.moyensDePaiement.first)}',
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
+            Text('Paiement', style: Theme.of(context).textTheme.titleMedium),
+            if (_paiement == null)
+              const Text('Aucun moyen de paiement disponible dans l’app.'),
+            for (final code in panier.paiementsSansCarte) _choixPaiement(code),
           ],
         ),
       ),
@@ -134,7 +145,7 @@ class _CommandeScreenState extends State<CommandeScreen> {
           child: SizedBox(
             height: 48,
             child: FilledButton(
-              onPressed: _envoi ? null : _valider,
+              onPressed: _envoi || _paiement == null ? null : _valider,
               child: _envoi
                   ? const SizedBox(
                       width: 20,
@@ -146,6 +157,21 @@ class _CommandeScreenState extends State<CommandeScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  // Un moyen de paiement, avec un rond coché s'il est choisi.
+  Widget _choixPaiement(String code) {
+    final choisi = _paiement == code;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      enabled: !_envoi,
+      selected: choisi,
+      leading: Icon(
+        choisi ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+      ),
+      title: Text(nomDuPaiement(code)),
+      onTap: () => setState(() => _paiement = code),
     );
   }
 
@@ -183,9 +209,9 @@ class _CommandeScreenState extends State<CommandeScreen> {
 String nomDuPaiement(String code) {
   // `switch` version expression : renvoie directement une valeur.
   return switch (code) {
-    'bacs' => 'virement bancaire',
-    'cheque' => 'chèque',
-    'cod' => 'paiement à la livraison',
+    'bacs' => 'Virement bancaire',
+    'cheque' => 'Chèque',
+    'cod' => 'Paiement à la livraison',
     _ => code, // `_` : tous les autres cas
   };
 }

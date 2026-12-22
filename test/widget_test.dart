@@ -88,6 +88,17 @@ void main() {
     expect(panier.reductionCentimes, 340);
   });
 
+  test('paiementsSansCarte écarte le paiement par carte', () {
+    final panier = Panier.fromJson({
+      'items': [],
+      'items_count': 0,
+      'totals': {'total_price': '0'},
+      'payment_methods': ['stripe', 'bacs', 'cod'],
+    });
+
+    expect(panier.paiementsSansCarte, ['bacs', 'cod']);
+  });
+
   test('Panier.fromJson lit les modes de livraison de chaque colis', () {
     final panier = Panier.fromJson({
       'items': [],

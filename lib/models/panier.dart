@@ -125,6 +125,12 @@ class Panier {
   }
 
   bool get estVide => lignes.isEmpty;
+
+  // La boutique propose aussi « stripe » (carte bancaire), mais l'app ne sait
+  // pas saisir une carte : on garde seulement les moyens sans carte.
+  List<String> get paiementsSansCarte => moyensDePaiement
+      .where((code) => ['bacs', 'cheque', 'cod'].contains(code))
+      .toList();
 }
 
 /// Les coordonnées saisies dans le formulaire de commande.
