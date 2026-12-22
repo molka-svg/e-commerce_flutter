@@ -7,6 +7,7 @@ import 'dart:ui'; // PointerDeviceKind
 
 import 'package:flutter/material.dart';
 
+import 'config.dart';
 import 'screens/produits_screen.dart';
 import 'services/boutique_api.dart';
 import 'services/memoire.dart';
@@ -28,7 +29,7 @@ class BoutiqueApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Maison Brume',
+      title: nomBoutique,
       debugShowCheckedModeBanner: false,
       // Sur ordinateur, la souris peut aussi tirer les listes, comme un doigt.
       scrollBehavior: const MaterialScrollBehavior().copyWith(

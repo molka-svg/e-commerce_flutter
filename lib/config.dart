@@ -5,6 +5,9 @@
 // `const` veut dire que la valeur est connue dès la compilation
 // et ne changera jamais pendant que l'app tourne.
 
+/// Le nom de la boutique, affiché en haut de l'app.
+const String nomBoutique = 'Atelier Pivoine';
+
 /// Le nom de domaine du site dans Local (onglet « Overview » du site).
 /// Ma boutique tourne dans Docker (projet fleuriste-atelier-pivoine) :
 /// WordPress y écrit ses adresses avec localhost:8080.

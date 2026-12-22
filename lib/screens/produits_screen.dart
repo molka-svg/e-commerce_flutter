@@ -142,7 +142,7 @@ class _ProduitsScreenState extends State<ProduitsScreen> {
     // Scaffold : le squelette d'un écran (barre du haut, contenu...).
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Maison Brume'),
+        title: const Text(nomBoutique),
         actions: [
           IconButton(
             tooltip: 'Voir le panier',
