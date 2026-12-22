@@ -10,6 +10,7 @@ import '../config.dart';
 import '../models/produit.dart';
 import '../services/boutique_api.dart';
 import 'panier_screen.dart';
+import 'produit_screen.dart';
 
 class ProduitsScreen extends StatefulWidget {
   const ProduitsScreen({super.key});
@@ -131,41 +132,51 @@ class _ProduitsScreenState extends State<ProduitsScreen> {
   Widget _carteProduit(Produit produit) {
     return Card(
       margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            ImageProduit(adresse: produit.image, taille: 84),
-            const SizedBox(width: 12),
-            // Expanded : prend toute la largeur restante.
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    produit.nom,
-                    style: Theme.of(context).textTheme.titleMedium,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    produit.description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    produit.aDesOptions ? 'À partir de ${produit.prix}' : produit.prix,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                ],
+      clipBehavior: Clip.antiAlias, // l'effet du toucher suit les coins arrondis
+      // InkWell : rend la carte touchable, avec un effet visuel.
+      child: InkWell(
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => ProduitScreen(produit: produit),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              ImageProduit(adresse: produit.image, taille: 84),
+              const SizedBox(width: 12),
+              // Expanded : prend toute la largeur restante.
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      produit.nom,
+                      style: Theme.of(context).textTheme.titleMedium,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      produit.description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      produit.aDesOptions ? 'À partir de ${produit.prix}' : produit.prix,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            _boutonAjouter(produit),
-          ],
+              const SizedBox(width: 12),
+              _boutonAjouter(produit),
+            ],
+          ),
         ),
       ),
     );
