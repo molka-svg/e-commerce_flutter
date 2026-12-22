@@ -16,6 +16,7 @@ class Produit {
   final bool aDesOptions; // produit à options (taille, poids...)
   final String descriptionLongue; // le texte complet, pour la fiche
   final String? grandeImage; // l'image en grand, peut être absente
+  final int? stockRestant; // rempli seulement si le stock est bas, sinon null
 
   // Le constructeur. `required` oblige à donner la valeur.
   const Produit({
@@ -28,6 +29,7 @@ class Produit {
     required this.aDesOptions,
     required this.descriptionLongue,
     required this.grandeImage,
+    required this.stockRestant,
   });
 
   // Un constructeur « factory » : il fabrique un Produit à partir du JSON.
@@ -46,11 +48,20 @@ class Produit {
       aDesOptions: json['has_options'] ?? false,
       descriptionLongue: texteSansHtml(json['description'] ?? ''),
       grandeImage: images.isEmpty ? null : images.first['src'],
+      stockRestant: json['low_stock_remaining'],
     );
   }
 
   // Un « getter » : une valeur calculée, qui se lit comme un champ.
   String get prix => formaterPrix(prixCentimes);
+
+  // Le texte de disponibilité. On teste « épuisé » en premier : dans ce cas
+  // WooCommerce donne aussi un stock restant, égal à 0.
+  String get disponibilite {
+    if (!enStock) return 'Épuisé';
+    if (stockRestant != null) return 'Plus que $stockRestant en stock';
+    return 'En stock';
+  }
 }
 
 /// Transforme 1690 (centimes) en « 16,90 € ».

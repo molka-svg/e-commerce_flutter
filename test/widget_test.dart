@@ -40,4 +40,18 @@ void main() {
     expect(panier.estVide, isTrue);
     expect(panier.livraisonCentimes, 0);
   });
+
+  test('disponibilite tient compte du stock bas', () {
+    Produit avec({required bool enStock, int? restant}) => Produit.fromJson({
+          'id': 1,
+          'name': 'Bouquet',
+          'prices': {'price': '1000'},
+          'is_in_stock': enStock,
+          'low_stock_remaining': restant,
+        });
+
+    expect(avec(enStock: true).disponibilite, 'En stock');
+    expect(avec(enStock: true, restant: 2).disponibilite, 'Plus que 2 en stock');
+    expect(avec(enStock: false, restant: 0).disponibilite, 'Épuisé');
+  });
 }

@@ -36,7 +36,7 @@ class ProduitScreen extends StatelessWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
-          Text(produit.enStock ? 'En stock' : 'Épuisé'),
+          Text(produit.disponibilite),
           const SizedBox(height: 16),
           Text(produit.descriptionLongue),
         ],
